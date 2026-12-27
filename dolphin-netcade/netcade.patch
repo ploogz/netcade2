@@ -123,7 +123,7 @@ index 93490ea..903ca9e 100644
    void ReadOnlyModeChanged(bool read_only);
    void RecordingStatusChanged(bool recording);
 diff --git a/Source/Core/DolphinQt/NetPlay/NetPlayDialog.cpp b/Source/Core/DolphinQt/NetPlay/NetPlayDialog.cpp
-index c4ebae4..18ae032 100644
+index c4ebae4..2eca790 100644
 --- a/Source/Core/DolphinQt/NetPlay/NetPlayDialog.cpp
 +++ b/Source/Core/DolphinQt/NetPlay/NetPlayDialog.cpp
 @@ -52,6 +52,7 @@
@@ -134,7 +134,17 @@ index c4ebae4..18ae032 100644
  #include "DolphinQt/NetPlay/PadMappingDialog.h"
  #include "DolphinQt/QtUtils/ModalMessageBox.h"
  #include "DolphinQt/QtUtils/QueueOnObject.h"
-@@ -451,6 +452,7 @@ void NetPlayDialog::OnChat()
+@@ -396,7 +397,8 @@ void NetPlayDialog::ConnectWidgets()
+   });
+ 
+   connect(&Settings::Instance(), &Settings::EmulationStateChanged, this, [this](Core::State state) {
+-    if (isVisible())
++    // (the window is hidden while Netcade runs the session, but the session is just as live)
++    if (isVisible() || IsNetcadeHidden())
+     {
+       GameStatusChanged(state != Core::State::Uninitialized);
+       if ((state == Core::State::Uninitialized || state == Core::State::Stopping) &&
+@@ -451,6 +453,7 @@ void NetPlayDialog::OnChat()
  
  void NetPlayDialog::OnIndexAdded(bool success, const std::string error)
  {
@@ -142,7 +152,7 @@ index c4ebae4..18ae032 100644
    DisplayMessage(success ? tr("Successfully added to the NetPlay index") :
                             tr("Failed to add this session to the NetPlay index: %1")
                                 .arg(QString::fromStdString(error)),
-@@ -494,6 +496,13 @@ void NetPlayDialog::OnStart()
+@@ -494,6 +497,13 @@ void NetPlayDialog::OnStart()
  
  void NetPlayDialog::reject()
  {
@@ -156,7 +166,7 @@ index c4ebae4..18ae032 100644
    if (ModalMessageBox::question(this, tr("Confirmation"),
                                  tr("Are you sure you want to quit NetPlay?")) == QMessageBox::Yes)
    {
-@@ -546,7 +555,8 @@ void NetPlayDialog::show(std::string nickname, bool use_traversal)
+@@ -546,7 +556,8 @@ void NetPlayDialog::show(std::string nickname, bool use_traversal)
  
    SetOptionsEnabled(true);
  
@@ -166,7 +176,7 @@ index c4ebae4..18ae032 100644
    UpdateGUI();
  }
  
-@@ -685,6 +695,8 @@ void NetPlayDialog::UpdateGUI()
+@@ -685,6 +696,8 @@ void NetPlayDialog::UpdateGUI()
      m_old_player_count = m_player_count;
    }
  
@@ -175,7 +185,7 @@ index c4ebae4..18ae032 100644
    if (!server)
      return;
  
-@@ -786,6 +798,15 @@ void NetPlayDialog::Update()
+@@ -786,6 +799,15 @@ void NetPlayDialog::Update()
  
  void NetPlayDialog::DisplayMessage(const QString& msg, const std::string& color, int duration)
  {
@@ -191,7 +201,7 @@ index c4ebae4..18ae032 100644
    QueueOnObject(m_chat_edit, [this, color, msg] {
      m_chat_edit->append(QStringLiteral("<font color='%1'>%2</font>")
                              .arg(QString::fromStdString(color), msg.toHtmlEscaped()));
-@@ -863,6 +884,7 @@ void NetPlayDialog::SetOptionsEnabled(bool enabled)
+@@ -863,6 +885,7 @@ void NetPlayDialog::SetOptionsEnabled(bool enabled)
  
  void NetPlayDialog::OnMsgStartGame()
  {
@@ -199,7 +209,7 @@ index c4ebae4..18ae032 100644
    DisplayMessage(tr("Started game"), "green");
  
    g_netplay_chat_ui =
-@@ -889,6 +911,7 @@ void NetPlayDialog::OnMsgStartGame()
+@@ -889,6 +912,7 @@ void NetPlayDialog::OnMsgStartGame()
  
  void NetPlayDialog::OnMsgStopGame()
  {
@@ -207,7 +217,7 @@ index c4ebae4..18ae032 100644
    g_netplay_chat_ui.reset();
    g_netplay_golf_ui.reset();
    QueueOnObject(this, [this] { UpdateDiscordPresence(); });
-@@ -960,6 +983,7 @@ void NetPlayDialog::OnHostInputAuthorityChanged(bool enabled)
+@@ -960,6 +984,7 @@ void NetPlayDialog::OnHostInputAuthorityChanged(bool enabled)
  
  void NetPlayDialog::OnDesync(u32 frame, const std::string& player)
  {
@@ -215,7 +225,7 @@ index c4ebae4..18ae032 100644
    DisplayMessage(tr("Possible desync detected: %1 might have desynced at frame %2")
                       .arg(QString::fromStdString(player), QString::number(frame)),
                   "red", OSD::Duration::VERY_LONG);
-@@ -967,12 +991,16 @@ void NetPlayDialog::OnDesync(u32 frame, const std::string& player)
+@@ -967,12 +992,16 @@ void NetPlayDialog::OnDesync(u32 frame, const std::string& player)
  
  void NetPlayDialog::OnConnectionLost()
  {
@@ -232,7 +242,7 @@ index c4ebae4..18ae032 100644
      ModalMessageBox::critical(this, tr("Error"),
                                tr("Failed to connect to server: %1").arg(tr(message.c_str())));
    });
-@@ -1016,6 +1044,7 @@ void NetPlayDialog::OnTraversalStateChanged(Common::TraversalClient::State state
+@@ -1016,6 +1045,7 @@ void NetPlayDialog::OnTraversalStateChanged(Common::TraversalClient::State state
  
  void NetPlayDialog::OnGameStartAborted()
  {
@@ -240,7 +250,7 @@ index c4ebae4..18ae032 100644
    QueueOnObject(this, [this] { SetOptionsEnabled(true); });
  }
  
-@@ -1271,3 +1300,321 @@ void NetPlayDialog::SetHostWiiSyncData(std::vector<u64> titles, std::string redi
+@@ -1271,3 +1301,333 @@ void NetPlayDialog::SetHostWiiSyncData(std::vector<u64> titles, std::string redi
    if (client)
      client->SetWiiSyncData(nullptr, std::move(titles), std::move(redirect_folder));
  }
@@ -377,7 +387,7 @@ index c4ebae4..18ae032 100644
 +  state["players"] = picojson::value(players);
 +  state["buffer"] = picojson::value(static_cast<double>(m_buffer_size_box->value()));
 +  state["hostInputAuthority"] = picojson::value(m_host_input_authority);
-+  state["running"] = picojson::value(Core::IsRunning(Core::System::GetInstance()));
++  state["running"] = picojson::value(!Core::IsUninitialized(Core::System::GetInstance()));
 +  state["optionsEditable"] = picojson::value(server != nullptr && m_start_button->isEnabled());
 +  state["game"] = picojson::value(m_current_game_name);
 +  state["windowVisible"] = picojson::value(isVisible());
@@ -521,6 +531,18 @@ index c4ebae4..18ae032 100644
 +      error = "bad-options";
 +    else
 +      error = ApplyNetcadeOptions(it->second.get<picojson::object>());
++  }
++  else if (cmd == "stop")
++  {
++    // like pressing Stop: everyone's game stops and the session stays open for the next round
++    if (!client)
++      error = "not-in-session";
++    else if (Core::IsUninitialized(Core::System::GetInstance()))
++      error = "not-running";
++    else if (!client->LocalPlayerHasControllerMapped())
++      error = "no-controller";
++    else
++      emit Stop();
 +  }
 +  else if (cmd == "recheck")
 +  {
@@ -742,7 +764,7 @@ index 0000000..735cb1a
 +}
 diff --git a/Source/Core/DolphinQt/NetPlay/NetcadeBridge.h b/Source/Core/DolphinQt/NetPlay/NetcadeBridge.h
 new file mode 100644
-index 0000000..c4430db
+index 0000000..fcca9dc
 --- /dev/null
 +++ b/Source/Core/DolphinQt/NetPlay/NetcadeBridge.h
 @@ -0,0 +1,56 @@
@@ -768,7 +790,7 @@ index 0000000..c4430db
 +// session token in the NETCADE_TOKEN environment variable). Both sides exchange one JSON object
 +// per line:
 +//   Dolphin -> Netcade: {"ev": "hello" | "state" | "msg" | "started" | "stopped" | ...}
-+//   Netcade -> Dolphin: {"cmd": "start" | "pads" | "buffer" | "options" | "show" | ...}
++//   Netcade -> Dolphin: {"cmd": "start" | "stop" | "pads" | "buffer" | "options" | "show" | ...}
 +//
 +// Commands are delivered on the bridge's own thread; the owner moves them to the UI thread.
 +class NetcadeBridge
