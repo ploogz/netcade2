@@ -1,5 +1,10 @@
 name: Build Netcade Dolphin (Windows)
 
+# Builds Dolphin with Netcade's patch (dolphin-netcade/netcade.patch) for Windows and publishes it as
+# a GitHub Release asset (dolphin-netcade.7z). Run it from the Actions tab: "Run workflow".
+# Takes about 30-45 minutes. Then either:
+#   - put the release asset's download link in launcher/emulators.json (dolphin.netcade.win-x64.url), or
+#   - copy dolphin-netcade.7z into launcher/vendor/ so it ships inside the installer.
 on:
   workflow_dispatch:
     inputs:
@@ -8,17 +13,17 @@ on:
         default: '2609a'
       build_name:
         description: Netcade build name (must match dolphin.netcade.version in emulators.json)
-        default: '2609a-netcade1'
+        default: '2609a-netcade2'
 
 permissions:
   contents: write
 
 jobs:
   windows:
-    runs-on: windows-2025
+    runs-on: windows-2025   # comes with Visual Studio 2026, which Dolphin requires
     timeout-minutes: 150
     steps:
-      - name: Keep line endings unchanged
+      - name: Keep line endings unchanged (the patch must match Dolphin's files exactly)
         run: git config --global core.autocrlf false
 
       - name: Netcade sources
@@ -81,9 +86,10 @@ jobs:
           $tag = "dolphin-${{ inputs.build_name }}"
           gh release view $tag --repo $env:GITHUB_REPOSITORY *> $null
           if ($LASTEXITCODE -ne 0) {
-            gh release create $tag dolphin-netcade.7z --repo $env:GITHUB_REPOSITORY --title "Dolphin ${{ inputs.build_name }} (Netcade build)" --notes "Dolphin ${{ inputs.dolphin_tag }} with Netcade's NetPlay patch. Netcade downloads this automatically."
+            # --latest=false: the "Latest" marker belongs to the Netcade app release, which updates read
+            gh release create $tag dolphin-netcade.7z --repo $env:GITHUB_REPOSITORY --latest=false --title "Dolphin ${{ inputs.build_name }} (Netcade build)" --notes "Dolphin ${{ inputs.dolphin_tag }} with Netcade's NetPlay patch (source: dolphin-netcade/netcade.patch in this repository). Netcade downloads this automatically."
           } else {
             gh release upload $tag dolphin-netcade.7z --repo $env:GITHUB_REPOSITORY --clobber
           }
-          "Download link:" | Out-Host
+          "Download link for launcher/emulators.json:" | Out-Host
           "https://github.com/$env:GITHUB_REPOSITORY/releases/download/$tag/dolphin-netcade.7z" | Out-Host
